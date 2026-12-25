@@ -19,6 +19,7 @@ import { config, sendPush } from './runtime.js'
 // stay on the rebase path and the two runtimes can never disagree about wording or error text.
 import { dayReminderPush, restTimerPush, testPush } from './push-messages.js'
 import { verifyError } from './verify-error.js'
+import { handleTrainingExport } from './training-export.js'
 
 export { RestTimer } from './user-do.js'
 
@@ -828,6 +829,14 @@ async function handle(request, env, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
+
+    // Handled before handle(): that path reflects the request Origin for the paired app, and a
+    // server-to-server caller has no business getting CORS headers reflected back at it. ctx is
+    // only there so a successful export can be audited without delaying the response.
+    if (url.pathname === '/api/export/training') {
+      return handleTrainingExport(request, env, ctx)
+    }
+
     if (url.pathname.startsWith('/api/')) return handle(request, env, ctx)
     // Everything else is the built frontend. run_worker_first in wrangler.jsonc means only /api/*
     // reaches this Worker at all, so this is a belt-and-braces fallback.
