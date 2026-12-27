@@ -38,7 +38,19 @@ function exportTokenMatches(candidate, expected) {
 // The training fields this endpoint exports as containers, and the shape each one has to have.
 // Membership here is what makes a wrong type a refusal instead of a silent empty value.
 const ARRAY_FIELDS = ['workouts', 'routines', 'bodyweight', 'customEx', 'equipProfiles', 'measurements', 'bodyMeasurements']
-const OBJECT_FIELDS = ['dayPlan', 'exWeights', 'barWeights', 'dayNotes', 'exNotes']
+const OBJECT_FIELDS = [
+  'dayPlan',
+  'exWeights',
+  'barWeights',
+  'dayNotes',
+  'exNotes',
+  'dayForm',
+  'dumbbells',
+  'stackWeights',
+  'dbLoad',
+  'muscleTargets',
+  'gymNotes'
+]
 
 function typeName(value) {
   if (value === null) return 'null'
@@ -162,7 +174,16 @@ export async function handleTrainingExport(request, env, ctx) {
       // A note on a day you did not train (upstream v1.4.0, S.dayNotes) and per-exercise
       // standing notes (S.exNotes): objects keyed by date / exercise id.
       dayNotes: state.dayNotes ?? {},
-      exNotes: state.exNotes ?? {}
+      exNotes: state.exNotes ?? {},
+      // Daily check-in (sleep/energy/soreness/stress, keyed by date) and equipment
+      // settings the app writes: dumbbell rack, machine stack weights, dumbbell load
+      // meaning, muscle-group targets, per-gym notes. All objects; absent = {}.
+      dayForm: state.dayForm ?? {},
+      dumbbells: state.dumbbells ?? {},
+      stackWeights: state.stackWeights ?? {},
+      dbLoad: state.dbLoad ?? {},
+      muscleTargets: state.muscleTargets ?? {},
+      gymNotes: state.gymNotes ?? {}
     }
 
     auditExport(env, ctx, store, exportUid, payload)

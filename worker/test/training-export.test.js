@@ -113,16 +113,22 @@ const WHITELIST = [
   'barWeights',
   'bodyweight',
   'customEx',
+  'dayForm',
   'dayNotes',
   'dayPlan',
+  'dbLoad',
+  'dumbbells',
   'effort',
   'equipProfiles',
   'exNotes',
   'exWeights',
   'exportedAt',
+  'gymNotes',
   'measurements',
+  'muscleTargets',
   'routines',
   'schemaVersion',
+  'stackWeights',
   'targetW',
   'unit',
   'week',
@@ -191,7 +197,13 @@ test('exports exactly the whitelisted fields for the configured account', async 
     targetW: 65,
     barWeights: { squat: 20 },
     dayNotes: { '2026-11-01': { tag: 'sick', text: 'Flu', _ts: 1 } },
-    exNotes: { bench: 'Seat height 3' }
+    exNotes: { bench: 'Seat height 3' },
+    dayForm: { '2026-12-01': { sleep: 4, energy: 3, sore: 2, stress: 2, _ts: 1 } },
+    dumbbells: { kg: { weights: [2, 4, 6, 8, 10], _ts: 1 } },
+    stackWeights: { legPress: [10, 20, 30] },
+    dbLoad: { lateralRaise: 'each' },
+    muscleTargets: { lats: [10, 16] },
+    gymNotes: { main: 'Seat height 3' }
   }
   const r = await call({ headers: authorized(), env: envFor({ DB: stubDb({ state }) }) })
 
@@ -218,6 +230,12 @@ test('exports exactly the whitelisted fields for the configured account', async 
   assert.deepEqual(body.barWeights, state.barWeights)
   assert.deepEqual(body.dayNotes, state.dayNotes)
   assert.deepEqual(body.exNotes, state.exNotes)
+  assert.deepEqual(body.dayForm, state.dayForm)
+  assert.deepEqual(body.dumbbells, state.dumbbells)
+  assert.deepEqual(body.stackWeights, state.stackWeights)
+  assert.deepEqual(body.dbLoad, state.dbLoad)
+  assert.deepEqual(body.muscleTargets, state.muscleTargets)
+  assert.deepEqual(body.gymNotes, state.gymNotes)
   assert.ok(Number.isFinite(Date.parse(body.exportedAt)))
 })
 
@@ -327,7 +345,13 @@ test('treats a present null as a wrong type, not as an empty container', async (
     'dayPlan',
     'exWeights',
     'dayNotes',
-    'exNotes'
+    'exNotes',
+    'dayForm',
+    'dumbbells',
+    'stackWeights',
+    'dbLoad',
+    'muscleTargets',
+    'gymNotes'
   ]) {
     const r = await call({
       headers: authorized(),
@@ -336,7 +360,7 @@ test('treats a present null as a wrong type, not as an empty container', async (
     assert.equal(r.status, 422, field)
     const { problems } = await r.json()
     assert.deepEqual(problems, [
-      `${field} is null, expected ${['dayPlan', 'exWeights', 'dayNotes', 'exNotes'].includes(field) ? 'object' : 'array'}`
+      `${field} is null, expected ${['dayPlan', 'exWeights', 'dayNotes', 'exNotes', 'dayForm', 'dumbbells', 'stackWeights', 'dbLoad', 'muscleTargets', 'gymNotes'].includes(field) ? 'object' : 'array'}`
     ])
   }
 })
@@ -376,6 +400,12 @@ test('exports a state that never carried these fields at all', async () => {
   assert.deepEqual(body.barWeights, {})
   assert.deepEqual(body.dayNotes, {})
   assert.deepEqual(body.exNotes, {})
+  assert.deepEqual(body.dayForm, {})
+  assert.deepEqual(body.dumbbells, {})
+  assert.deepEqual(body.stackWeights, {})
+  assert.deepEqual(body.dbLoad, {})
+  assert.deepEqual(body.muscleTargets, {})
+  assert.deepEqual(body.gymNotes, {})
 })
 
 test('keeps genuinely empty arrays and objects as stored', async () => {
