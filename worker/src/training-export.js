@@ -37,7 +37,7 @@ function exportTokenMatches(candidate, expected) {
 
 // The training fields this endpoint exports as containers, and the shape each one has to have.
 // Membership here is what makes a wrong type a refusal instead of a silent empty value.
-const ARRAY_FIELDS = ['workouts', 'routines', 'bodyweight', 'customEx', 'equipProfiles', 'measurements', 'bodyMeasurements']
+const ARRAY_FIELDS = ['workouts', 'routines', 'bodyweight', 'customEx', 'equipProfiles', 'measurements', 'bodyMeasurements', 'customMeasurements']
 const OBJECT_FIELDS = [
   'dayPlan',
   'exWeights',
@@ -51,7 +51,11 @@ const OBJECT_FIELDS = [
   'muscleTargets',
   'gymNotes',
   'loadKind',
-  'barDefaults'
+  'barDefaults',
+  'activities',
+  'recoverySessions',
+  'plates',
+  'exUnit'
 ]
 
 function typeName(value) {
@@ -80,6 +84,17 @@ function stateProblems(state) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       problems.push(`${key} is ${typeName(value)}, expected object`)
     }
+  }
+  // Nullable in the app's own defaults: measurementEnabled/rateGoal start as null
+  // (nothing chosen yet) and body is a plain string ('male'/'female').
+  if (state.measurementEnabled !== undefined && state.measurementEnabled !== null && !Array.isArray(state.measurementEnabled)) {
+    problems.push(`measurementEnabled is ${typeName(state.measurementEnabled)}, expected array or null`)
+  }
+  if (state.rateGoal !== undefined && state.rateGoal !== null && (typeof state.rateGoal !== 'object' || Array.isArray(state.rateGoal))) {
+    problems.push(`rateGoal is ${typeName(state.rateGoal)}, expected object or null`)
+  }
+  if (state.body !== undefined && state.body !== null && typeof state.body !== 'string') {
+    problems.push(`body is ${typeName(state.body)}, expected string or null`)
   }
   return problems
 }
@@ -189,7 +204,19 @@ export async function handleTrainingExport(request, env, ctx) {
       // How each exercise's load is counted (per side / total / no bar) and the
       // default bar weight per bar type, as set in the app. Objects; absent = {}.
       loadKind: state.loadKind ?? {},
-      barDefaults: state.barDefaults ?? {}
+      barDefaults: state.barDefaults ?? {},
+      // Non-gym activities and recovery sessions (keyed by id), plate inventory and
+      // per-exercise weight unit: objects; absent = {}.
+      activities: state.activities ?? {},
+      recoverySessions: state.recoverySessions ?? {},
+      plates: state.plates ?? {},
+      exUnit: state.exUnit ?? {},
+      // Custom measurement definitions decode measurements[].other; the enabled list
+      // and the weekly weight-rate goal are null until chosen in the app.
+      customMeasurements: state.customMeasurements ?? [],
+      measurementEnabled: state.measurementEnabled ?? null,
+      rateGoal: state.rateGoal ?? null,
+      body: state.body ?? null
     }
 
     auditExport(env, ctx, store, exportUid, payload)

@@ -110,10 +110,13 @@ const settle = async ctx => {
 const authorized = (extra = {}) => ({ Authorization: `Bearer ${TOKEN}`, ...extra })
 
 const WHITELIST = [
+  'activities',
   'barDefaults',
   'barWeights',
+  'body',
   'bodyweight',
   'customEx',
+  'customMeasurements',
   'dayForm',
   'dayNotes',
   'dayPlan',
@@ -122,12 +125,17 @@ const WHITELIST = [
   'effort',
   'equipProfiles',
   'exNotes',
+  'exUnit',
   'exWeights',
   'exportedAt',
   'gymNotes',
   'loadKind',
+  'measurementEnabled',
   'measurements',
   'muscleTargets',
+  'plates',
+  'rateGoal',
+  'recoverySessions',
   'routines',
   'schemaVersion',
   'stackWeights',
@@ -207,7 +215,15 @@ test('exports exactly the whitelisted fields for the configured account', async 
     muscleTargets: { lats: [10, 16] },
     gymNotes: { main: 'Seat height 3' },
     loadKind: { preacherCurl: 'perSide' },
-    barDefaults: { ez: 10 }
+    barDefaults: { ez: 10 },
+    activities: { a1: { d: '2026-12-01', sport: 'run', min: 30, _ts: 1 } },
+    recoverySessions: { r1: { d: '2026-12-01', kind: 'sauna', min: 15, _ts: 1 } },
+    plates: { kg: { 20: 2, 10: 1, _ts: 1 } },
+    exUnit: { bench: { unit: 'lb', _ts: 1 } },
+    customMeasurements: [{ id: 'cm1', name: 'Forearm pump' }],
+    measurementEnabled: ['waist', 'chest'],
+    rateGoal: { min: 0.1, max: 0.3 },
+    body: 'male'
   }
   const r = await call({ headers: authorized(), env: envFor({ DB: stubDb({ state }) }) })
 
@@ -242,6 +258,14 @@ test('exports exactly the whitelisted fields for the configured account', async 
   assert.deepEqual(body.gymNotes, state.gymNotes)
   assert.deepEqual(body.loadKind, state.loadKind)
   assert.deepEqual(body.barDefaults, state.barDefaults)
+  assert.deepEqual(body.activities, state.activities)
+  assert.deepEqual(body.recoverySessions, state.recoverySessions)
+  assert.deepEqual(body.plates, state.plates)
+  assert.deepEqual(body.exUnit, state.exUnit)
+  assert.deepEqual(body.customMeasurements, state.customMeasurements)
+  assert.deepEqual(body.measurementEnabled, state.measurementEnabled)
+  assert.deepEqual(body.rateGoal, state.rateGoal)
+  assert.equal(body.body, 'male')
   assert.ok(Number.isFinite(Date.parse(body.exportedAt)))
 })
 
@@ -359,7 +383,12 @@ test('treats a present null as a wrong type, not as an empty container', async (
     'muscleTargets',
     'gymNotes',
     'loadKind',
-    'barDefaults'
+    'barDefaults',
+    'activities',
+    'recoverySessions',
+    'plates',
+    'exUnit',
+    'customMeasurements'
   ]) {
     const r = await call({
       headers: authorized(),
@@ -368,7 +397,7 @@ test('treats a present null as a wrong type, not as an empty container', async (
     assert.equal(r.status, 422, field)
     const { problems } = await r.json()
     assert.deepEqual(problems, [
-      `${field} is null, expected ${['dayPlan', 'exWeights', 'dayNotes', 'exNotes', 'dayForm', 'dumbbells', 'stackWeights', 'dbLoad', 'muscleTargets', 'gymNotes', 'loadKind', 'barDefaults'].includes(field) ? 'object' : 'array'}`
+      `${field} is null, expected ${['dayPlan', 'exWeights', 'dayNotes', 'exNotes', 'dayForm', 'dumbbells', 'stackWeights', 'dbLoad', 'muscleTargets', 'gymNotes', 'loadKind', 'barDefaults', 'activities', 'recoverySessions', 'plates', 'exUnit'].includes(field) ? 'object' : 'array'}`
     ])
   }
 })
@@ -416,6 +445,14 @@ test('exports a state that never carried these fields at all', async () => {
   assert.deepEqual(body.gymNotes, {})
   assert.deepEqual(body.loadKind, {})
   assert.deepEqual(body.barDefaults, {})
+  assert.deepEqual(body.activities, {})
+  assert.deepEqual(body.recoverySessions, {})
+  assert.deepEqual(body.plates, {})
+  assert.deepEqual(body.exUnit, {})
+  assert.deepEqual(body.customMeasurements, [])
+  assert.equal(body.measurementEnabled, null)
+  assert.equal(body.rateGoal, null)
+  assert.equal(body.body, null)
 })
 
 test('keeps genuinely empty arrays and objects as stored', async () => {
