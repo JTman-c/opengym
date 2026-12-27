@@ -1,8 +1,9 @@
 name: Sync upstream
 
 on:
-  schedule:
-    - cron: "0 3 * * *"
+  # 2026-12-28 用户决定不再自动同步上游，已停用定时触发，仅保留手动触发。
+# schedule:
+#     - cron: "0 3 * * *"
   workflow_dispatch:
 
 jobs:
