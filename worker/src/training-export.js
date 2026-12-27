@@ -49,7 +49,9 @@ const OBJECT_FIELDS = [
   'stackWeights',
   'dbLoad',
   'muscleTargets',
-  'gymNotes'
+  'gymNotes',
+  'loadKind',
+  'barDefaults'
 ]
 
 function typeName(value) {
@@ -183,7 +185,11 @@ export async function handleTrainingExport(request, env, ctx) {
       stackWeights: state.stackWeights ?? {},
       dbLoad: state.dbLoad ?? {},
       muscleTargets: state.muscleTargets ?? {},
-      gymNotes: state.gymNotes ?? {}
+      gymNotes: state.gymNotes ?? {},
+      // How each exercise's load is counted (per side / total / no bar) and the
+      // default bar weight per bar type, as set in the app. Objects; absent = {}.
+      loadKind: state.loadKind ?? {},
+      barDefaults: state.barDefaults ?? {}
     }
 
     auditExport(env, ctx, store, exportUid, payload)

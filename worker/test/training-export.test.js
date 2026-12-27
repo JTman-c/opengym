@@ -110,6 +110,7 @@ const settle = async ctx => {
 const authorized = (extra = {}) => ({ Authorization: `Bearer ${TOKEN}`, ...extra })
 
 const WHITELIST = [
+  'barDefaults',
   'barWeights',
   'bodyweight',
   'customEx',
@@ -124,6 +125,7 @@ const WHITELIST = [
   'exWeights',
   'exportedAt',
   'gymNotes',
+  'loadKind',
   'measurements',
   'muscleTargets',
   'routines',
@@ -203,7 +205,9 @@ test('exports exactly the whitelisted fields for the configured account', async 
     stackWeights: { legPress: [10, 20, 30] },
     dbLoad: { lateralRaise: 'each' },
     muscleTargets: { lats: [10, 16] },
-    gymNotes: { main: 'Seat height 3' }
+    gymNotes: { main: 'Seat height 3' },
+    loadKind: { preacherCurl: 'perSide' },
+    barDefaults: { ez: 10 }
   }
   const r = await call({ headers: authorized(), env: envFor({ DB: stubDb({ state }) }) })
 
@@ -236,6 +240,8 @@ test('exports exactly the whitelisted fields for the configured account', async 
   assert.deepEqual(body.dbLoad, state.dbLoad)
   assert.deepEqual(body.muscleTargets, state.muscleTargets)
   assert.deepEqual(body.gymNotes, state.gymNotes)
+  assert.deepEqual(body.loadKind, state.loadKind)
+  assert.deepEqual(body.barDefaults, state.barDefaults)
   assert.ok(Number.isFinite(Date.parse(body.exportedAt)))
 })
 
@@ -351,7 +357,9 @@ test('treats a present null as a wrong type, not as an empty container', async (
     'stackWeights',
     'dbLoad',
     'muscleTargets',
-    'gymNotes'
+    'gymNotes',
+    'loadKind',
+    'barDefaults'
   ]) {
     const r = await call({
       headers: authorized(),
@@ -360,7 +368,7 @@ test('treats a present null as a wrong type, not as an empty container', async (
     assert.equal(r.status, 422, field)
     const { problems } = await r.json()
     assert.deepEqual(problems, [
-      `${field} is null, expected ${['dayPlan', 'exWeights', 'dayNotes', 'exNotes', 'dayForm', 'dumbbells', 'stackWeights', 'dbLoad', 'muscleTargets', 'gymNotes'].includes(field) ? 'object' : 'array'}`
+      `${field} is null, expected ${['dayPlan', 'exWeights', 'dayNotes', 'exNotes', 'dayForm', 'dumbbells', 'stackWeights', 'dbLoad', 'muscleTargets', 'gymNotes', 'loadKind', 'barDefaults'].includes(field) ? 'object' : 'array'}`
     ])
   }
 })
@@ -406,6 +414,8 @@ test('exports a state that never carried these fields at all', async () => {
   assert.deepEqual(body.dbLoad, {})
   assert.deepEqual(body.muscleTargets, {})
   assert.deepEqual(body.gymNotes, {})
+  assert.deepEqual(body.loadKind, {})
+  assert.deepEqual(body.barDefaults, {})
 })
 
 test('keeps genuinely empty arrays and objects as stored', async () => {
