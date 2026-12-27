@@ -110,6 +110,7 @@ const settle = async ctx => {
 const authorized = (extra = {}) => ({ Authorization: `Bearer ${TOKEN}`, ...extra })
 
 const WHITELIST = [
+  'barWeights',
   'bodyweight',
   'customEx',
   'dayPlan',
@@ -117,8 +118,10 @@ const WHITELIST = [
   'equipProfiles',
   'exWeights',
   'exportedAt',
+  'measurements',
   'routines',
   'schemaVersion',
+  'targetW',
   'unit',
   'week',
   'workouts'
@@ -181,7 +184,10 @@ test('exports exactly the whitelisted fields for the configured account', async 
     customEx: [{ id: 'c1', name: 'Cable fly' }],
     exWeights: { bench: 60 },
     effort: 'normal',
-    equipProfiles: [{ id: 'e1' }]
+    equipProfiles: [{ id: 'e1' }],
+    measurements: [{ d: '2026-12-01', waist: 70 }],
+    targetW: 65,
+    barWeights: { squat: 20 }
   }
   const r = await call({ headers: authorized(), env: envFor({ DB: stubDb({ state }) }) })
 
@@ -203,6 +209,9 @@ test('exports exactly the whitelisted fields for the configured account', async 
   assert.deepEqual(body.exWeights, state.exWeights)
   assert.equal(body.effort, 'normal')
   assert.deepEqual(body.equipProfiles, state.equipProfiles)
+  assert.deepEqual(body.measurements, state.measurements)
+  assert.equal(body.targetW, 65)
+  assert.deepEqual(body.barWeights, state.barWeights)
   assert.ok(Number.isFinite(Date.parse(body.exportedAt)))
 })
 
@@ -354,6 +363,9 @@ test('exports a state that never carried these fields at all', async () => {
   assert.deepEqual(body.dayPlan, {})
   assert.deepEqual(body.exWeights, {})
   assert.equal(body.effort, null)
+  assert.deepEqual(body.measurements, [])
+  assert.equal(body.targetW, null)
+  assert.deepEqual(body.barWeights, {})
 })
 
 test('keeps genuinely empty arrays and objects as stored', async () => {
