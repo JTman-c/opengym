@@ -315,6 +315,8 @@ const P = {
     </>
   ),
   moon: <path d="M19.4 14.2A7.8 7.8 0 0 1 9.8 4.6a8.2 8.2 0 1 0 9.6 9.6Z" />,
+  // Day-note "sick" tag icon (ported from upstream v1.4.0, lib/day-notes.js).
+  cloud: <path d="M7 18.2h10.2a3.6 3.6 0 0 0 .1-7.2 5.4 5.4 0 0 0-10.4.6A3.3 3.3 0 0 0 7 18.2Z" />,
   sun: (
     <>
       <circle cx="12" cy="12" r="4.4" />

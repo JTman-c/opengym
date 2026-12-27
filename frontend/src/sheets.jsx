@@ -57,6 +57,7 @@ import {
   NOTE_MAX
 } from './lib/history.js'
 import { usesBar, barWeightFor, defaultBarWeight, hasBarOverride } from './lib/bar.js'
+import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, withDayNote } from './lib/day-notes.js'
 import { beep, vibrate } from './lib/sound.js'
 import { t, instrFor, exerciseNameFor, getLang, INSTR_LANGS } from './lib/i18n.js'
 import { nav } from './lib/nav.js'
@@ -2627,6 +2628,27 @@ function DayOverride({ iso, close }) {
           </div>
           {effId === null && <Icon name="check" className="accent" />}
         </div>
+        {(() => {
+          const note = dayNoteOf(st, iso)
+          return (
+            <div className="item" {...tappable(() => { close(); dayNoteSheet(iso) })}>
+              <span className="lrow-i" style={{ background: 'var(--surface-3)' }}>
+                <Icon name={note?.tag ? DAY_NOTE_ICON[note.tag] : 'pencil'} />
+              </span>
+              <div className="grow">
+                {note ? (
+                  <>
+                    <div className="tt">{note.tag ? t(DAY_NOTE_LABEL[note.tag]) : t('Day note')}</div>
+                    {note.text && <div className="ss" style={{ whiteSpace: 'pre-wrap' }}>{note.text}</div>}
+                  </>
+                ) : (
+                  <div className="tt">{t('Add a note for this day')}</div>
+                )}
+              </div>
+              <Icon name={note ? 'pencil' : 'plus'} className="chev" />
+            </div>
+          )
+        })()}
         {hasOvr && (
           <div className="item" {...tappable(() => set(''))}>
             <span className="lrow-i" style={{ background: 'var(--surface-3)' }}>
@@ -2643,6 +2665,44 @@ function DayOverride({ iso, close }) {
 }
 export const dayOverrideSheet = iso =>
   ui().openSheet(close => <DayOverride iso={iso} close={close} />)
+
+// Why a day went without training (#261, upstream v1.4.0): one quick pick, a line of text, or
+// both. Saving an empty note takes it away (a stamped clear, lib/day-notes.js withDayNote),
+// and so does Remove. Minimal port: the Journal view is not ported.
+function DayNote({ iso, close }) {
+  const noteRef = useRef(null)
+  const onNoteFocus = useSheetKeyboard(noteRef)
+  const st = useStore(s => s.S)
+  const had = dayNoteOf(st, iso)
+  const [tag, setTag] = useState(had?.tag || null)
+  const [text, setText] = useState(had?.text || '')
+  const write = v => {
+    update(s => { s.dayNotes = withDayNote(s.dayNotes, iso, v) })
+    close()
+  }
+  const save = () => {
+    const clean = text.trim().slice(0, NOTE_MAX)
+    if (!tag && !clean && !had) { close(); return }
+    write({ tag, text: clean })
+    toast(tag || clean ? t('Noted. See you next session!') : t('Note removed'))
+  }
+  const remove = () => { write(null); toast(t('Note removed')) }
+  return <>
+    <h3>{fmtDate(iso, true)}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>{t('Life happens. Leave yourself a note, and the missed-day nudge lets this one go.')}</div>
+    <div className="chips" style={{ margin: '0 0 12px' }}>
+      {DAY_NOTE_TAGS.map(k => <button key={k} className={'chip nocap ichip' + (tag === k ? ' on' : '')} aria-pressed={tag === k}
+        onClick={() => setTag(tag === k ? null : k)}><Icon name={DAY_NOTE_ICON[k]} />{t(DAY_NOTE_LABEL[k])}</button>)}
+    </div>
+    <textarea ref={noteRef} className="input" rows={3} maxLength={NOTE_MAX} value={text}
+      placeholder={t('Anything else? (optional)')}
+      onFocus={onNoteFocus} onChange={e => setText(e.target.value)} />
+    <div style={{ height: 18 }} />
+    <Button variant="primary" onClick={save}>{t('Save')}</Button>
+    {had && <><div style={{ height: 10 }} /><Button variant="ghost" icon="trash" onClick={remove}>{t('Remove note')}</Button></>}
+  </>
+}
+export const dayNoteSheet = iso => ui().openSheet(close => <DayNote iso={iso} close={close} />)
 
 function DayAssign({ day, close }) {
   const st = useStore(s => s.S)

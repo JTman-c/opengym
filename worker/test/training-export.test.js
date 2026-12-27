@@ -113,9 +113,11 @@ const WHITELIST = [
   'barWeights',
   'bodyweight',
   'customEx',
+  'dayNotes',
   'dayPlan',
   'effort',
   'equipProfiles',
+  'exNotes',
   'exWeights',
   'exportedAt',
   'measurements',
@@ -187,7 +189,9 @@ test('exports exactly the whitelisted fields for the configured account', async 
     equipProfiles: [{ id: 'e1' }],
     measurements: [{ d: '2026-12-01', waist: 70 }],
     targetW: 65,
-    barWeights: { squat: 20 }
+    barWeights: { squat: 20 },
+    dayNotes: { '2026-11-01': { tag: 'sick', text: 'Flu', _ts: 1 } },
+    exNotes: { bench: 'Seat height 3' }
   }
   const r = await call({ headers: authorized(), env: envFor({ DB: stubDb({ state }) }) })
 
@@ -212,6 +216,8 @@ test('exports exactly the whitelisted fields for the configured account', async 
   assert.deepEqual(body.measurements, state.measurements)
   assert.equal(body.targetW, 65)
   assert.deepEqual(body.barWeights, state.barWeights)
+  assert.deepEqual(body.dayNotes, state.dayNotes)
+  assert.deepEqual(body.exNotes, state.exNotes)
   assert.ok(Number.isFinite(Date.parse(body.exportedAt)))
 })
 
@@ -319,7 +325,9 @@ test('treats a present null as a wrong type, not as an empty container', async (
     'customEx',
     'equipProfiles',
     'dayPlan',
-    'exWeights'
+    'exWeights',
+    'dayNotes',
+    'exNotes'
   ]) {
     const r = await call({
       headers: authorized(),
@@ -328,7 +336,7 @@ test('treats a present null as a wrong type, not as an empty container', async (
     assert.equal(r.status, 422, field)
     const { problems } = await r.json()
     assert.deepEqual(problems, [
-      `${field} is null, expected ${field === 'dayPlan' || field === 'exWeights' ? 'object' : 'array'}`
+      `${field} is null, expected ${['dayPlan', 'exWeights', 'dayNotes', 'exNotes'].includes(field) ? 'object' : 'array'}`
     ])
   }
 })
@@ -366,6 +374,8 @@ test('exports a state that never carried these fields at all', async () => {
   assert.deepEqual(body.measurements, [])
   assert.equal(body.targetW, null)
   assert.deepEqual(body.barWeights, {})
+  assert.deepEqual(body.dayNotes, {})
+  assert.deepEqual(body.exNotes, {})
 })
 
 test('keeps genuinely empty arrays and objects as stored', async () => {

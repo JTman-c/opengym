@@ -31,6 +31,9 @@ export const DEF = {
   routines: [],
   week: {},
   dayPlan: {},
+  // A note on a day you did not train (upstream v1.4.0, lib/day-notes.js): { iso: { tag, text, _ts } }
+  dayNotes: {},
+  exNotes: {},
   exWeights: {},
   workouts: [],
   active: null,

@@ -38,7 +38,7 @@ function exportTokenMatches(candidate, expected) {
 // The training fields this endpoint exports as containers, and the shape each one has to have.
 // Membership here is what makes a wrong type a refusal instead of a silent empty value.
 const ARRAY_FIELDS = ['workouts', 'routines', 'bodyweight', 'customEx', 'equipProfiles', 'measurements', 'bodyMeasurements']
-const OBJECT_FIELDS = ['dayPlan', 'exWeights', 'barWeights']
+const OBJECT_FIELDS = ['dayPlan', 'exWeights', 'barWeights', 'dayNotes', 'exNotes']
 
 function typeName(value) {
   if (value === null) return 'null'
@@ -158,7 +158,11 @@ export async function handleTrainingExport(request, env, ctx) {
       // Body measurements may be stored under either key depending on app version.
       measurements: state.measurements ?? state.bodyMeasurements ?? [],
       targetW: state.targetW ?? null,
-      barWeights: state.barWeights ?? {}
+      barWeights: state.barWeights ?? {},
+      // A note on a day you did not train (upstream v1.4.0, S.dayNotes) and per-exercise
+      // standing notes (S.exNotes): objects keyed by date / exercise id.
+      dayNotes: state.dayNotes ?? {},
+      exNotes: state.exNotes ?? {}
     }
 
     auditExport(env, ctx, store, exportUid, payload)
