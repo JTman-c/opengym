@@ -212,7 +212,7 @@ export async function handleTrainingExport(request, env, ctx) {
     // Only fields this state never carried at all can still be empty here; everything present has
     // just been checked against its shape above.
     const payload = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       exportedAt: new Date().toISOString(),
       // Passed through as stored: OpenGym only ever writes 'kg' or 'lb', so an unfamiliar value is
       // a signal the consumer must reject rather than a number to silently re-label.

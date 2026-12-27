@@ -235,7 +235,7 @@ test('exports exactly the whitelisted fields for the configured account', async 
 
   const body = await r.json()
   assert.deepEqual(Object.keys(body).sort(), WHITELIST)
-  assert.equal(body.schemaVersion, 1)
+  assert.equal(body.schemaVersion, 2)
   assert.equal(body.unit, 'lb')
   assert.deepEqual(body.workouts, state.workouts)
   assert.deepEqual(body.routines, state.routines)
@@ -677,7 +677,7 @@ test('a broken audit log does not fail the export', async () => {
   assert.equal(r.status, 200)
   const pending = await settle(ctx)
   assert.equal(pending.length, 1)
-  assert.equal((await r.json()).schemaVersion, 1)
+  assert.equal((await r.json()).schemaVersion, 2)
 })
 
 test('an audit method that throws synchronously also leaves the export intact', async () => {
