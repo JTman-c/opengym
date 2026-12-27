@@ -15,6 +15,7 @@
 import crypto from 'node:crypto'
 import { config } from './runtime.js'
 import { Store } from './store.js'
+import { EXERCISE_EQ } from './exercise-eq.js'
 
 function exportJson(status, payload, extraHeaders = {}) {
   return new Response(JSON.stringify(payload), {
@@ -97,6 +98,48 @@ function stateProblems(state) {
     problems.push(`body is ${typeName(state.body)}, expected string or null`)
   }
   return problems
+}
+
+// Equipment (`eq`) for the exercises this state actually uses, keyed by exercise id.
+// The app only stores a loadKind entry when the user overrode the default; the default
+// itself is derived from `eq` (barbell-class = per side, sled/weighted = single stack,
+// band = none, everything else = plain weight), so a consumer needs `eq` to reproduce
+// what the app displays. Built-in ids resolve through the generated catalogue table;
+// custom exercises carry their own `eq` in customEx and win over the table. Ids with
+// no known equipment are omitted rather than guessed.
+function exerciseEqFor(state) {
+  const customEq = {}
+  for (const ex of state.customEx ?? []) {
+    if (ex && typeof ex.id === 'string' && typeof ex.eq === 'string' && ex.eq) {
+      customEq[ex.id] = ex.eq
+    }
+  }
+  const used = new Set()
+  const add = id => {
+    if (Array.isArray(id)) {
+      for (const item of id) add(item)
+    } else if (typeof id === 'string' && id) {
+      used.add(id)
+    }
+  }
+  for (const routine of state.routines ?? []) {
+    for (const ex of routine?.ex ?? []) {
+      add(ex?.id)
+      for (const sub of ex?.subs ?? []) add(sub)
+    }
+  }
+  for (const workout of state.workouts ?? []) {
+    for (const entry of workout?.entries ?? []) {
+      add(entry?.id)
+      add(entry?.swapFrom)
+    }
+  }
+  const out = {}
+  for (const id of [...used].sort()) {
+    const eq = customEq[id] ?? EXERCISE_EQ[id]
+    if (eq) out[id] = eq
+  }
+  return out
 }
 
 // Only reached with a valid token and an existing, enabled account, so it cannot be used to fill
@@ -216,7 +259,10 @@ export async function handleTrainingExport(request, env, ctx) {
       customMeasurements: state.customMeasurements ?? [],
       measurementEnabled: state.measurementEnabled ?? null,
       rateGoal: state.rateGoal ?? null,
-      body: state.body ?? null
+      body: state.body ?? null,
+      // Derived, not stored: equipment for every exercise used in routines/workouts,
+      // so loadKind defaults can be reproduced consumer-side. See exerciseEqFor.
+      exerciseEq: exerciseEqFor(state)
     }
 
     auditExport(env, ctx, store, exportUid, payload)

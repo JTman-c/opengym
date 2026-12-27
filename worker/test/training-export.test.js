@@ -127,6 +127,7 @@ const WHITELIST = [
   'exNotes',
   'exUnit',
   'exWeights',
+  'exerciseEq',
   'exportedAt',
   'gymNotes',
   'loadKind',
@@ -194,12 +195,12 @@ test('returns 503 until the token and the single uid are configured', async () =
 test('exports exactly the whitelisted fields for the configured account', async () => {
   const state = {
     unit: 'lb',
-    workouts: [{ id: 'w1', d: '2026-12-01', ex: [] }],
-    routines: [{ id: 'r1', name: 'Push' }],
+    workouts: [{ id: 'w1', d: '2026-12-01', entries: [{ id: '0739' }, { id: '5451' }, { id: 'c1' }, { id: 'unknown-ex' }] }],
+    routines: [{ id: 'r1', name: 'Push', ex: [{ id: '6406', subs: ['3593'] }] }],
     week: [{ day: 1, routineId: 'r1' }],
     dayPlan: { '2026-12-02': 'r1' },
     bodyweight: [{ d: '2026-12-01', kg: 60 }],
-    customEx: [{ id: 'c1', name: 'Cable fly' }],
+    customEx: [{ id: 'c1', name: 'Cable fly', eq: 'cable' }],
     exWeights: { bench: 60 },
     effort: 'normal',
     equipProfiles: [{ id: 'e1' }],
@@ -266,6 +267,15 @@ test('exports exactly the whitelisted fields for the configured account', async 
   assert.deepEqual(body.measurementEnabled, state.measurementEnabled)
   assert.deepEqual(body.rateGoal, state.rateGoal)
   assert.equal(body.body, 'male')
+  // Derived from the catalogue table (0739 sled, 5451/3593 barbell, 6406 ez barbell)
+  // plus customEx eq (c1 cable); unknown ids are omitted, never guessed.
+  assert.deepEqual(body.exerciseEq, {
+    '0739': 'sled machine',
+    '3593': 'barbell',
+    '5451': 'barbell',
+    '6406': 'ez barbell',
+    c1: 'cable'
+  })
   assert.ok(Number.isFinite(Date.parse(body.exportedAt)))
 })
 
@@ -453,6 +463,7 @@ test('exports a state that never carried these fields at all', async () => {
   assert.equal(body.measurementEnabled, null)
   assert.equal(body.rateGoal, null)
   assert.equal(body.body, null)
+  assert.deepEqual(body.exerciseEq, {})
 })
 
 test('keeps genuinely empty arrays and objects as stored', async () => {
