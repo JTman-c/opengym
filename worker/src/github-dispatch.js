@@ -13,15 +13,16 @@
 
 const DEBOUNCE_MS = 60_000
 let lastDispatchAt = 0
+let lastResult = null
 
 export async function dispatchBackupSync(env, fetchImpl = fetch, now = Date.now()) {
   const token = env?.GITHUB_DISPATCH_TOKEN
   const repo = env?.GITHUB_DISPATCH_REPO
-  if (!token || !repo) return { skipped: 'not configured' }
+  if (!token || !repo) { lastResult = { at: now, skipped: 'not configured', hasToken: !!token, hasRepo: !!repo }; return lastResult }
   // Workers are stateless across isolates, so this only collapses bursts that land on
   // the same isolate. The backup workflow already skips no-change commits, so an
   // occasional extra dispatch costs one short run, never bad data.
-  if (now - lastDispatchAt < DEBOUNCE_MS) return { skipped: 'debounced' }
+  if (now - lastDispatchAt < DEBOUNCE_MS) { lastResult = { at: now, skipped: 'debounced' }; return lastResult }
   lastDispatchAt = now
   try {
     const res = await fetchImpl(`https://api.github.com/repos/${repo}/dispatches`, {
@@ -36,16 +37,26 @@ export async function dispatchBackupSync(env, fetchImpl = fetch, now = Date.now(
     })
     if (!res.ok) {
       console.error('backup dispatch failed', res.status)
-      return { ok: false, status: res.status }
+      lastResult = { at: now, ok: false, status: res.status }; return lastResult
     }
-    return { ok: true }
+    lastResult = { at: now, ok: true, status: res.status }; return lastResult
   } catch (e) {
     console.error('backup dispatch failed', e.message)
-    return { ok: false }
+    lastResult = { at: now, ok: false, error: e.message }; return lastResult
   }
 }
 
 // Test hook: module state would otherwise leak between cases.
 export function resetDispatchDebounce() {
   lastDispatchAt = 0
+}
+
+// Diagnostics for /api/health: booleans and last outcome only, never the token.
+export function dispatchStatus(env) {
+  return {
+    configured: !!(env?.GITHUB_DISPATCH_TOKEN && env?.GITHUB_DISPATCH_REPO),
+    hasToken: !!env?.GITHUB_DISPATCH_TOKEN,
+    hasRepo: !!env?.GITHUB_DISPATCH_REPO,
+    last: lastResult
+  }
 }

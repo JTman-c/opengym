@@ -20,7 +20,7 @@ import { config, sendPush } from './runtime.js'
 import { dayReminderPush, restTimerPush, testPush } from './push-messages.js'
 import { verifyError } from './verify-error.js'
 import { handleTrainingExport } from './training-export.js'
-import { dispatchBackupSync } from './github-dispatch.js'
+import { dispatchBackupSync, dispatchStatus } from './github-dispatch.js'
 
 export { RestTimer } from './user-do.js'
 
@@ -267,7 +267,7 @@ function userNow(tz) {
 const routes = {
   'GET /api/health': async (req, res, c) => {
     const users = await c.store.listUsers()
-    json(res, 200, { ok: true, users: users.length })
+    json(res, 200, { ok: true, users: users.length, backupDispatch: dispatchStatus(c.env) })
   },
 
   'GET /api/config': async (req, res, c) =>
