@@ -49,7 +49,12 @@
     "AUDIT_LOG": "1",
     "AUDIT_IP": "net",
     "AUDIT_MAX": "5000",
-    "AUDIT_DAYS": "0"
+    "AUDIT_DAYS": "0",
+
+    // Event-driven backup trigger target. The token itself is a Worker secret
+    // (GITHUB_DISPATCH_TOKEN, `wrangler secret put` / dashboard), never a file.
+    // Without the secret the dispatch is a silent no-op.
+    "GITHUB_DISPATCH_REPO": "JTman-c/opengym-training-backup"
 
     // ADMIN_UIDS is deliberately absent: it is set with `wrangler secret put ADMIN_UIDS`.
   }

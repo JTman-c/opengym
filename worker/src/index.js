@@ -20,6 +20,7 @@ import { config, sendPush } from './runtime.js'
 import { dayReminderPush, restTimerPush, testPush } from './push-messages.js'
 import { verifyError } from './verify-error.js'
 import { handleTrainingExport } from './training-export.js'
+import { dispatchBackupSync } from './github-dispatch.js'
 
 export { RestTimer } from './user-do.js'
 
@@ -495,6 +496,9 @@ const routes = {
       return json(res, 400, { error: 'state required' })
     delete body.state.active // in-progress workouts stay device-local
     await c.store.writeState(user.id, body.state)
+    // Event-driven backup: fire-and-forget via waitUntil so the dispatch never delays
+    // the sync response. No-op unless GITHUB_DISPATCH_TOKEN/REPO are configured.
+    c.ctx.waitUntil(dispatchBackupSync(c.env))
     json(res, 200, { ok: true, ts: body.state._ts || null })
   },
 
